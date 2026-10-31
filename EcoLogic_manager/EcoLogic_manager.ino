@@ -23,7 +23,7 @@
 
 // Computer Power Control for specific device (192.168.1.160)
 // Uncomment the line below ONLY for the device controlling the computer at 192.168.1.160
-#define USE_COMPUTER_POWER_CONTROL //to control the computer at 192.168.1.160
+// #define USE_COMPUTER_POWER_CONTROL //to control the computer at 192.168.1.160
 
 #if defined(USE_DS18B20)
 #define ONE_WIRE_BUS 2  // D4 pin ds18b20

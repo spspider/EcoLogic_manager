@@ -123,18 +123,19 @@ void addLogEntry(const char* message, const char* logType) {
 #define PING_FAIL_THRESHOLD 3        // Consecutive failures before action
 
 // State machine states
+// Prefixed with CPC_ to avoid clashing with IRremoteESP8266's STATE_IDLE macro (IRrecv.h)
 enum ComputerControlState {
-  STATE_INITIAL_BOOT_WAIT,  // Wait on startup for computer to boot
-  STATE_IDLE,               // Normal operation, periodic ping checks
-  STATE_PINGING,            // Actively checking if computer responds
-  STATE_SHUTTING_DOWN,      // Sending shutdown signal
-  STATE_WAITING_SHUTDOWN,   // Waiting for shutdown to complete
-  STATE_POWERING_ON,        // Sending power on pulse
-  STATE_WAITING_BOOT        // Waiting for boot and HDD check
+  CPC_STATE_INITIAL_BOOT_WAIT,  // Wait on startup for computer to boot
+  CPC_STATE_IDLE,               // Normal operation, periodic ping checks
+  CPC_STATE_PINGING,            // Actively checking if computer responds
+  CPC_STATE_SHUTTING_DOWN,      // Sending shutdown signal
+  CPC_STATE_WAITING_SHUTDOWN,   // Waiting for shutdown to complete
+  CPC_STATE_POWERING_ON,        // Sending power on pulse
+  CPC_STATE_WAITING_BOOT        // Waiting for boot and HDD check
 };
 
 // Global state variables (minimal memory footprint)
-static ComputerControlState currentState = STATE_INITIAL_BOOT_WAIT;
+static ComputerControlState currentState = CPC_STATE_INITIAL_BOOT_WAIT;
 static unsigned long stateStartTime = 0;
 static unsigned long lastPingCheck = 0;
 static uint8_t consecutivePingFailures = 0;  // uint8_t instead of int saves RAM
@@ -166,7 +167,7 @@ void setupComputerPowerControl() { // Initialize pins and state
   Serial.println(F("  Waiting 30 minutes for initial computer boot..."));
   
   // Start in initial boot wait state
-  currentState = STATE_INITIAL_BOOT_WAIT;
+  currentState = CPC_STATE_INITIAL_BOOT_WAIT;
   stateStartTime = millis();
   lastPingCheck = millis();
   consecutivePingFailures = 0;
@@ -204,10 +205,6 @@ bool pingComputer(const char* ip) { // Attempt TCP connection on port 80 to test
   bool result = client.connect(ip, 80);
   
   if (result) { // Connection successful
-    Serial.println(F(" OK"));
-    char msg[100];
-    snprintf(msg, sizeof(msg), "Ping %s - SUCCESS", ip);
-    addLogEntry(msg, "success");
     client.stop();
   } else { // Connection failed
     Serial.println(F(" FAILED"));
@@ -249,10 +246,10 @@ void handleComputerControlStateMachine() { // Main logic controller, processes c
   }
   
   switch (currentState) {
-    case STATE_INITIAL_BOOT_WAIT: { // Wait 30 minutes on program start for computer to boot
+    case CPC_STATE_INITIAL_BOOT_WAIT: { // Wait 30 minutes on program start for computer to boot
       if (currentMillis - stateStartTime >= WAIT_AFTER_BOOT_MS) { // Initial wait complete
         Serial.println(F("Initial boot wait complete - starting normal operation"));
-        currentState = STATE_IDLE;
+        currentState = CPC_STATE_IDLE;
         lastPingCheck = currentMillis;
       } else { // Still waiting
         // Print progress every minute
@@ -270,18 +267,18 @@ void handleComputerControlStateMachine() { // Main logic controller, processes c
       break;
     }
       
-    case STATE_IDLE: { // Normal operation, check if it's time to ping
+    case CPC_STATE_IDLE: { // Normal operation, check if it's time to ping
       if (currentMillis - lastPingCheck >= PING_CHECK_INTERVAL_MS) { // 60 seconds elapsed
         lastPingCheck = currentMillis;
-        currentState = STATE_PINGING;
+        currentState = CPC_STATE_PINGING;
       }
       break;
     }
       
-    case STATE_PINGING: { // Actively checking computer connectivity
+    case CPC_STATE_PINGING: { // Actively checking computer connectivity
       if (pingComputer(COMPUTER_IP)) { // Computer responded
         consecutivePingFailures = 0;
-        currentState = STATE_IDLE;
+        currentState = CPC_STATE_IDLE;
       } else { // Ping failed
         consecutivePingFailures++;
         Serial.print(F("Consecutive ping failures: "));
@@ -294,47 +291,47 @@ void handleComputerControlStateMachine() { // Main logic controller, processes c
           Serial.println(F("Computer not responding - initiating hard reboot"));
           addLogEntry("Threshold reached - initiating hard reboot", "action");
           consecutivePingFailures = 0;
-          currentState = STATE_SHUTTING_DOWN;
+          currentState = CPC_STATE_SHUTTING_DOWN;
           stateStartTime = currentMillis;
         } else { // Wait for next ping interval
-          currentState = STATE_IDLE;
+          currentState = CPC_STATE_IDLE;
         }
       }
       break;
     }
       
-    case STATE_SHUTTING_DOWN: { // Force shutdown by holding power button for 10 seconds
+    case CPC_STATE_SHUTTING_DOWN: { // Force shutdown by holding power button for 10 seconds
       pressComputerPowerButton(FORCE_SHUTDOWN_MS);
       Serial.println(F("Force shutdown initiated"));
       addLogEntry("Force shutdown - holding power button 10s", "action");
-      currentState = STATE_WAITING_SHUTDOWN;
+      currentState = CPC_STATE_WAITING_SHUTDOWN;
       stateStartTime = currentMillis;
       break;
     }
       
-    case STATE_WAITING_SHUTDOWN: { // Wait 10 seconds after shutdown
+    case CPC_STATE_WAITING_SHUTDOWN: { // Wait 10 seconds after shutdown
       if (currentMillis - stateStartTime >= WAIT_AFTER_SHUTDOWN_MS) { // Shutdown wait complete
         Serial.println(F("Shutdown wait complete - powering on"));
         addLogEntry("Shutdown complete - initiating power on", "action");
-        currentState = STATE_POWERING_ON;
+        currentState = CPC_STATE_POWERING_ON;
       }
       break;
     }
       
-    case STATE_POWERING_ON: { // Quick 100ms pulse to power on
+    case CPC_STATE_POWERING_ON: { // Quick 100ms pulse to power on
       pressComputerPowerButton(POWER_ON_PULSE_MS);
       Serial.println(F("Power on pulse sent"));
       addLogEntry("Power ON pulse sent (100ms)", "action");
-      currentState = STATE_WAITING_BOOT;
+      currentState = CPC_STATE_WAITING_BOOT;
       stateStartTime = currentMillis;
       break;
     }
       
-    case STATE_WAITING_BOOT: { // Wait 30 minutes for system boot and HDD check
+    case CPC_STATE_WAITING_BOOT: { // Wait 30 minutes for system boot and HDD check
       if (currentMillis - stateStartTime >= WAIT_AFTER_BOOT_MS) { // Boot wait complete
         Serial.println(F("Boot wait complete - resuming normal operation"));
         addLogEntry("Boot wait complete - resuming monitoring", "action");
-        currentState = STATE_IDLE;
+        currentState = CPC_STATE_IDLE;
         lastPingCheck = currentMillis;
       } else { // Still waiting for boot
         // Print progress every minute
