@@ -1,12 +1,13 @@
 //  #define ws2811_include// активировать для ws2811
 #define will_use_serial
-#define timerAlarm
+// #define timerAlarm
 // #define timeLibraryUsing
 //  #define use_telegram
 // #define USE_SPIFFS
 #define USE_LITTLEFS
+// #define USE_ARDUINO_CLIENT_ECOLOGIC_SERVER
 //#define USE_DS18B20 //!!!NOT COMPATIBLE WITH USE_DHT!!!
-#define USE_DNS_SERVER
+// #define USE_DNS_SERVER
 // #define USE_UDP
 // #define USE_PUBSUBCLIENT  //mqtt possibility
 // #define USE_IRUTILS // conflict with USE_EMON
@@ -247,7 +248,7 @@ generate_device_id();
     }
   }
   fileSystem = &LittleFS;
-checkAndRestoreDefaults();
+// checkAndRestoreDefaults();
 #endif
 #if defined(USE_SPIFFS)
   Serial.println("SPIFFS init");
@@ -333,6 +334,11 @@ delay(100); // Время для стабилизации
   setupComputerPowerControl();
 #endif
 
+#if defined(will_use_serial)
+  Serial.flush();
+#endif
+  Setup_pinmode(true, 1);
+
 }
 void resetMillis() {
   millis_offset = millis();
@@ -388,7 +394,9 @@ void loop() {
 #endif
 
         check_new_status_and_send_nodeRed();
-        loop_ecologicclient();
+        #if defined(USE_ARDUINO_CLIENT_ECOLOGIC_SERVER)
+          loop_ecologicclient();
+        #endif
       }
        onesec++;
       onesec_255++;

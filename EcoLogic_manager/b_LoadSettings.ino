@@ -112,13 +112,17 @@ bool loadConfig(File jsonConfig) {
   return true;
 }
 
-void Setup_pinmode(bool stat_loaded) {
+void Setup_pinmode(bool stat_loaded, char serial_pins) {
   for (uint8_t i = 0; i < nWidgets; i++) {
     #if defined(USE_IRUTILS)
-    if (pin[i] ==  RECV_PIN) return;      // IR recieve d1
-    if (pin[i] == SEND_PIN) return;     // IR send d2
+    if (pin[i] ==  RECV_PIN) continue;      // IR recieve d1
+    if (pin[i] == SEND_PIN) continue;     // IR send d2
     #endif
     stat[i] = stat_loaded ? stat[i] : defaultVal[i];
+    // Initialize all states early, but leave TX/RX hardware until setup() ends.
+    if ((pin[i] == 1 || pin[i] == 3) != (serial_pins != 0)) {
+      continue;
+    }
     if (pin[i] != 255) {
       if (pinmode[i] == 1) {  // in
         defaultVal[i] == 0 ? pinMode(pin[i], INPUT_PULLUP) : pinMode(pin[i], INPUT);
@@ -279,7 +283,7 @@ bool updatepinsetup(File jsonrecieve) {
     Serial.print(F("Failed to parse pin_setup.txt: "));
     Serial.println(error.c_str());  // print actual error code (NoMemory, IncompleteInput, etc.)
     loadDefaultPinSetup();
-    Setup_pinmode(false);  // false: use defaultVal
+    Setup_pinmode(false, 0);  // false: use defaultVal
     return false;
   }
 
@@ -287,7 +291,7 @@ bool updatepinsetup(File jsonrecieve) {
   if (numberChosed == 0) {
     Serial.println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!FAIL!! numberChosed = 0");
     loadDefaultPinSetup();  // Safety fallback: avoid leaving all pinmodes at 0 → -123.12
-    Setup_pinmode(false);
+    Setup_pinmode(false, 0);
     return false;
   }
 
@@ -323,7 +327,7 @@ bool updatepinsetup(File jsonrecieve) {
 
   router = jsonDocument.containsKey("router") ? jsonDocument["router"] : 255;
 
-  Setup_pinmode(load_stat());
+  Setup_pinmode(load_stat(), 0);
 
   return true;
 }

@@ -145,6 +145,13 @@ char    descr[N_WIDGETS][32]; // human-readable pin descriptions
 
 **Device ID:** Auto-generated from MAC address (`generate_device_id()` in `j_essential_function.ino`).
 
+**Pin startup order:** `updatepinsetup()` loads all widget metadata and saved/default
+states early. `Setup_pinmode(stat_loaded, 0)` configures non-UART pins; the final
+`Setup_pinmode(true, 1)` call in `setup()` configures only GPIO1 (TX) and GPIO3 (RX),
+preserving their states. Serial output is flushed before this handoff. WiFi
+connection runs later in `captive_loop()`, so its serial logs are not preserved
+when TX is repurposed as a widget pin.
+
 **Config files on LittleFS:**
 
 | File | Format | Purpose |

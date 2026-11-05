@@ -1,3 +1,4 @@
+#if defined(USE_ARDUINO_CLIENT_ECOLOGIC_SERVER)
 unsigned char lastCheck = 0;
 extern unsigned char sync_interval;
 
@@ -141,3 +142,4 @@ void syncWithServer() {
 
   http.end();
 }
+#endif

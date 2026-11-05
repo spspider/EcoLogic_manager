@@ -4,6 +4,8 @@ DNSServer dnsServer;
 #endif
 
 extern char device_name[32];
+char device_id[32];
+
 
 #define NAPT 1000
 #define NAPT_PORT 10
@@ -283,9 +285,11 @@ void captive_loop() {
         MDNS.addService("http", "tcp", 80);
       }
       yield();
+#if defined(USE_ARDUINO_CLIENT_ECOLOGIC_SERVER)
       uploadConfig_ecologicclient();
       Serial.println("[DEBUG] uploadConfig done");
       yield();
+ #endif
       
       if (geo_enable) {
         Serial.println("[DEBUG] Starting geo...");
