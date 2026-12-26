@@ -42,6 +42,19 @@ Welcome to **EcoLogic Manager** – your all-in-one, no-coding-needed smart home
 
 ---
 
+## Android companion: EcoLogic Leaf
+
+The native [Android app](Android/README.md) supports Android 4.1 (API 16) and later.
+The white device-first UI discovers local devices on launch and pull-to-refresh.
+Tap **+** for automatic setup, or open a device for its real control panel.
+Settings and device editing are in the menu. A 1 x 1 launcher button opens the
+selected device; optional remote access uses the existing HTTPS server.
+
+Build on Windows with `.\Android\build.ps1`; see the
+[Android guide](Android/README.md) for installation, firmware limitations and live test results.
+
+---
+
 ## 📚 Libraries Used
 - See `README.md` for library versions
 
